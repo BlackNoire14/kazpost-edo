@@ -4,6 +4,6 @@
 <div class="error-page">
   <div class="error-code">{{ code }}</div>
   <p>{{ t(message_key) }}</p>
-  <a class="btn btn-primary" href="{{ url_for('main.index') }}">{{ t('back_home') }}</a>
+  <a class="btn btn-primary btn-lg" href="{{ url_for('main.index') }}">{{ icon('home', 18) }} {{ t('back_home') }}</a>
 </div>
 {% endblock %}

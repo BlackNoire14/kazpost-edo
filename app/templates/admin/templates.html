@@ -2,26 +2,28 @@
 {% block title %}{{ t('admin_templates') }}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>{{ t('admin_templates') }}</h1><p class="muted">{{ t('admin_templates_hint') }}</p></div>
-  <a class="btn btn-primary" href="{{ url_for('admin.template_edit') }}">＋ {{ t('add_template') }}</a>
+  <div><h1>{{ t('admin_templates') }}</h1><p class="sub">{{ t('admin_templates_hint') }}</p></div>
+  <a class="btn btn-primary" href="{{ url_for('admin.template_edit') }}">{{ icon('plus', 18) }} {{ t('add_template') }}</a>
 </div>
 <section class="card">
+  <div class="card-head"><h2>{{ icon('template', 20) }} {{ t('admin_templates') }} <span class="counter">{{ rows | length }}</span></h2></div>
+  <div class="table-wrap">
   <table class="table">
-    <thead><tr><th>{{ t('code') }}</th><th>{{ t('doc_type') }}</th><th>{{ t('template') }}</th>
+    <thead><tr><th>{{ t('template') }}</th><th>{{ t('doc_type') }}</th>
       <th>{{ t('fields') }}</th><th>{{ t('used_times') }}</th><th>{{ t('state') }}</th><th></th></tr></thead>
     <tbody>
     {% for r in rows %}
-      <tr class="{{ 'inactive' if not r.is_active }}">
-        <td><code>{{ r.code }}</code></td>
+      <tr class="clickable {{ 'inactive' if not r.is_active }}" data-href="{{ url_for('admin.template_edit', tpl_id=r.id) }}">
+        <td><div style="font-weight:600">{{ loc(r) }}</div><div class="muted small"><code>{{ r.code }}</code></div></td>
         <td><span class="tpl-type type-{{ r.doc_type }}">{{ r.doc_type | type_name }}</span></td>
-        <td>{{ r.name_kk }}<br><span class="muted">{{ r.name_ru }}</span></td>
         <td>{{ r.fields_json | fromjson | length }}</td>
         <td>{{ r.used }}</td>
-        <td>{{ t('active') if r.is_active else t('blocked') }}</td>
-        <td><a class="btn btn-sm btn-outline" href="{{ url_for('admin.template_edit', tpl_id=r.id) }}">✎</a></td>
+        <td>{% if r.is_active %}<span class="status status-approved">{{ t('active') }}</span>{% else %}<span class="status status-rejected">{{ t('blocked') }}</span>{% endif %}</td>
+        <td class="right"><a class="btn btn-sm btn-outline" href="{{ url_for('admin.template_edit', tpl_id=r.id) }}">{{ icon('edit', 14) }} {{ t('edit') }}</a></td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
+  </div>
 </section>
 {% endblock %}

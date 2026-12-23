@@ -1,43 +1,57 @@
 {% extends 'base.html' %}
 {% block title %}{{ t('send_for_approval') }}{% endblock %}
 {% block content %}
+{% set wstep = 3 %}{% include 'documents/_wizard.html' %}
+
+<a class="back-link" href="{{ url_for('documents.view', doc_id=doc.id) }}">{{ icon('arrow-left', 16) }} {{ t('back_to_doc') }}</a>
 <div class="page-head">
   <div>
-    <div class="doc-number">{{ doc.doc_type | type_name }} · {{ doc.reg_number or t('reg_on_send') }}</div>
+    <div class="eyebrow"><span class="tpl-type type-{{ doc.doc_type }}">{{ doc.doc_type | type_name }}</span> {{ doc.reg_number or t('reg_on_send') }}</div>
     <h1>{{ t('send_for_approval') }}</h1>
-    <p class="muted">{{ doc.title }}</p>
+    <p class="sub">«{{ doc.title }}»</p>
   </div>
-  <a class="btn btn-outline" href="{{ url_for('documents.view', doc_id=doc.id) }}">← {{ t('back') }}</a>
 </div>
 
-<form method="post" class="card narrow">
+<div class="dash-grid">
+<form method="post" class="card">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <h2>{{ t('approval_route') }}</h2>
-  <p class="muted">{{ t('route_hint') }}</p>
+  <div class="card-head"><h2>{{ icon('route', 20) }} {{ t('approval_route') }}</h2></div>
+  <div class="card-body">
+    <p class="muted">{{ t('route_hint') }}</p>
+    <ol class="route-builder">
+      {% for i in range(max_steps) %}
+      <li>
+        <span class="rb-num">{{ i + 1 }}</span>
+        <select name="approver" {{ 'required' if i == 0 }} aria-label="{{ t('step') }} {{ i + 1 }}">
+          <option value="">{{ t('select_placeholder') if i == 0 else t('step_not_needed') }}</option>
+          {% for a in approvers %}
+            <option value="{{ a.id }}" {{ 'selected' if route|length > i and route[i] == a.id }}>
+              {{ a.full_name }} — {{ a.position or (a.role | role_name) }}{% if loc(a, 'dep_name') %} ({{ loc(a, 'dep_name') }}){% endif %}
+            </option>
+          {% endfor %}
+        </select>
+      </li>
+      {% endfor %}
+    </ol>
 
-  <ol class="route-builder">
-    {% for i in range(max_steps) %}
-    <li>
-      <select name="approver" {{ 'required' if i == 0 }}>
-        <option value="">{{ t('select_placeholder') if i == 0 else t('step_not_needed') }}</option>
-        {% for a in approvers %}
-          <option value="{{ a.id }}" {{ 'selected' if route|length > i and route[i] == a.id }}>
-            {{ a.full_name }} — {{ a.position or (a.role | role_name) }}{% if loc(a, 'dep_name') %} ({{ loc(a, 'dep_name') }}){% endif %}
-          </option>
-        {% endfor %}
-      </select>
-    </li>
-    {% endfor %}
-  </ol>
-
-  <label>{{ t('step_due') }}
-    <input type="date" name="step_due" value="{{ step_due }}" min="{{ today_iso() }}" required>
-  </label>
-
-  {% if not doc.reg_number %}<p class="hint">ℹ {{ t('reg_assign_hint') }}</p>{% endif %}
-
-  <div class="form-actions">
-    <button class="btn btn-success" type="submit">➤ {{ t('send_btn') }}</button>
+    <label style="max-width:320px">{{ t('step_due') }} <span class="req">*</span>
+      <input type="date" name="step_due" value="{{ step_due }}" min="{{ today_iso() }}" required>
+      <span class="hint">{{ t('step_due_hint') }}</span>
+    </label>
+  </div>
+  <div class="form-foot">
+    <span class="hint" style="margin:0">{% if not doc.reg_number %}{{ icon('info', 14) }} {{ t('reg_assign_hint') }}{% endif %}</span>
+    <button class="btn btn-success btn-lg" type="submit">{{ icon('send', 18) }} {{ t('send_btn') }}</button>
   </div>
 </form>
+
+<aside class="card">
+  <div class="card-head"><h2>{{ icon('bulb', 20) }} {{ t('how_route_t') }}</h2></div>
+  <ol class="howto">
+    {% for n in range(1, 4) %}
+    <li><span class="num">{{ n }}</span><div><strong>{{ t('route_how_' ~ n ~ '_t') }}</strong><span>{{ t('route_how_' ~ n ~ '_d') }}</span></div></li>
+    {% endfor %}
+  </ol>
+</aside>
+</div>
 {% endblock %}

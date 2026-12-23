@@ -1,16 +1,21 @@
 {% extends 'base.html' %}
 {% block title %}{{ t('version') }} {{ ver.version }}{% endblock %}
 {% block content %}
+<a class="back-link" href="{{ url_for('documents.view', doc_id=doc.id) }}">{{ icon('arrow-left', 16) }} {{ t('back_to_doc') }}</a>
 <div class="page-head">
   <div>
-    <div class="doc-number">{{ doc.reg_number or t('no_number') }} · {{ t('version') }} {{ ver.version }}
-      {% if ver.version == doc.version %}({{ t('current_version') }}){% endif %}</div>
+    <div class="eyebrow">{{ doc.reg_number or t('no_number') }} ·
+      <span class="pill {{ 'c-blue' if ver.version == doc.version else 'c-gray' }}">{{ t('version') }} {{ ver.version }}
+        {% if ver.version == doc.version %}· {{ t('current_version') }}{% endif %}</span></div>
     <h1>{{ ver.title }}</h1>
-    <p class="muted">{{ ver.created_at[:16] }} · {{ ver.user_name }}</p>
+    <p class="sub">{{ icon('user', 15) }} {{ ver.user_name }} · {{ ver.created_at[:16] }}</p>
   </div>
-  <a class="btn btn-outline" href="{{ url_for('documents.view', doc_id=doc.id) }}">← {{ t('back') }}</a>
 </div>
+{% if ver.version != doc.version %}
+<div class="callout gray"><span class="callout-ico">{{ icon('history', 20) }}</span>
+  <div><strong>{{ t('old_version_t') }}</strong><p>{{ t('old_version') }}</p></div></div>
+{% endif %}
 <section class="card">
-  <div class="doc-paper">{{ ver.content }}</div>
+  <div class="paper-wrap" style="border-radius:var(--radius)"><div class="doc-paper">{{ ver.content }}</div></div>
 </section>
 {% endblock %}

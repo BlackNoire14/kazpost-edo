@@ -1,42 +1,46 @@
 {% extends 'base.html' %}
+{% from '_macros.html' import empty with context %}
 {% block title %}{{ t('notifications') }}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
     <h1>{{ t('notifications') }}</h1>
-    <p class="muted">
-      <a href="{{ url_for('notifications.index') }}" class="{{ 'strong' if not only_unread }}">{{ t('all') }}</a> ·
-      <a href="{{ url_for('notifications.index', unread=1) }}" class="{{ 'strong' if only_unread }}">{{ t('unread_only') }}</a>
-    </p>
+    <p class="sub">{{ t('notifications_hint') }}</p>
   </div>
   {% if unread_notifications %}
   <form method="post" action="{{ url_for('notifications.read_all') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="next" value="{{ request.full_path }}">
-    <button class="btn btn-outline" type="submit">✓ {{ t('mark_all_read') }}</button>
+    <button class="btn btn-outline" type="submit">{{ icon('check', 17) }} {{ t('mark_all_read') }}</button>
   </form>
   {% endif %}
 </div>
+
+<nav class="tabs">
+  <a href="{{ url_for('notifications.index') }}" class="{{ 'active' if not only_unread }}">{{ t('all') }}</a>
+  <a href="{{ url_for('notifications.index', unread=1) }}" class="{{ 'active' if only_unread }}">{{ t('unread_only') }}
+    {% if unread_notifications %}<span class="counter">{{ unread_notifications }}</span>{% endif %}</a>
+</nav>
 
 <section class="card">
   {% for n in items %}
     <form method="post" action="{{ url_for('notifications.open_one', nid=n.id) }}" class="notif {{ 'unread' if not n.is_read }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="notif-btn">
-        <span class="notif-ico kind-{{ n.kind }}">{{ {'new_task': '✔', 'comment': '💬', 'due_soon': '⏱', 'overdue': '⚠',
-            'approved': '✓', 'returned': '↺', 'rejected': '✕', 'info': 'ℹ'}[n.kind] }}</span>
+        <span class="notif-ico kind-{{ n.kind }}">{{ icon(notif_icon(n.kind), 19) }}</span>
         <span class="notif-body">
           <strong>{{ t('notif_' ~ n.kind) }}</strong>
-          {% if n.doc_title %}<span>{{ n.reg_number ~ ' · ' if n.reg_number }}{{ n.doc_title }}</span>{% endif %}
+          {% if n.doc_title %}<span class="doc">{{ n.reg_number ~ ' · ' if n.reg_number }}{{ n.doc_title }}</span>{% endif %}
           {% if n.message %}
             <small class="muted">{{ (t('due_date') ~ ': ' ~ (n.message | ddmmyyyy)) if n.kind in ('new_task', 'due_soon', 'overdue') else n.message }}</small>
           {% endif %}
         </span>
-        <span class="notif-time muted">{{ n.created_at[:16] }}</span>
+        <span class="notif-time">{{ n.created_at[:16] }}</span>
+        {% if not n.is_read %}<span class="unread-dot" title="{{ t('unread_only') }}"></span>{% endif %}
       </button>
     </form>
   {% else %}
-    <p class="empty">{{ t('no_notifications') }}</p>
+    {{ empty('bell', t('no_notifications'), t('no_notifications_hint')) }}
   {% endfor %}
 </section>
 {% endblock %}

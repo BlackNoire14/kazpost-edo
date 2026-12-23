@@ -1,56 +1,67 @@
 {% extends 'base.html' %}
+{% from '_macros.html' import empty with context %}
 {% block title %}{{ t('admin_audit') }}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>{{ t('admin_audit') }}</h1>
-    <p class="muted">{{ t('audit_hint_admin') if g.user.role == 'admin' else t('audit_hint_manager') }}</p></div>
+    <p class="sub">{{ t('audit_hint_admin') if g.user.role == 'admin' else t('audit_hint_manager') }}</p></div>
 </div>
 
 <form method="get" class="card filters">
-  <div class="filter-grid">
-    <label>{{ t('user') }}
-      <select name="user"><option value="">{{ t('any') }}</option>
-        {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if f.user == u.id|string }}>{{ u.full_name }}</option>{% endfor %}
-      </select>
-    </label>
-    <label>{{ t('action') }}
-      <select name="action"><option value="">{{ t('any') }}</option>
-        {% for a in actions %}<option value="{{ a }}" {{ 'selected' if f.action == a }}>{{ t('act_' ~ a) }}</option>{% endfor %}
-      </select>
-    </label>
-    <label>{{ t('date_from') }}<input type="date" name="date_from" value="{{ f.date_from or '' }}"></label>
-    <label>{{ t('date_to') }}<input type="date" name="date_to" value="{{ f.date_to or '' }}"></label>
+  <div class="card-body" style="padding-bottom:4px">
+    <div class="filter-grid">
+      <label>{{ t('user') }}
+        <select name="user"><option value="">{{ t('any') }}</option>
+          {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if f.user == u.id|string }}>{{ u.full_name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>{{ t('action') }}
+        <select name="action"><option value="">{{ t('any') }}</option>
+          {% for a in actions %}<option value="{{ a }}" {{ 'selected' if f.action == a }}>{{ t('act_' ~ a) }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>{{ t('date_from') }}<input type="date" name="date_from" value="{{ f.date_from or '' }}"></label>
+      <label>{{ t('date_to') }}<input type="date" name="date_to" value="{{ f.date_to or '' }}"></label>
+    </div>
   </div>
-  <div class="form-actions">
-    <a class="btn btn-outline" href="{{ request.path }}">{{ t('reset_filters') }}</a>
-    <button class="btn btn-primary" type="submit">{{ t('find') }}</button>
+  <div class="form-foot">
+    <span class="muted small">{{ icon('alert', 14) }} {{ t('audit_warn_hint') }}</span>
+    <div class="form-actions">
+      <a class="btn btn-ghost" href="{{ request.path }}">{{ icon('x', 16) }} {{ t('reset_filters') }}</a>
+      <button class="btn btn-primary" type="submit">{{ icon('search', 17) }} {{ t('find') }}</button>
+    </div>
   </div>
 </form>
 
 <section class="card">
-  <h2>{{ t('found') }}: {{ total }}</h2>
+  <div class="card-head"><h2>{{ icon('audit', 20) }} {{ t('found') }} <span class="counter">{{ total }}</span></h2></div>
+  {% if rows %}
   <div class="table-wrap">
   <table class="table compact">
     <thead><tr><th>{{ t('when') }}</th><th>{{ t('user') }}</th><th>{{ t('action') }}</th>
       <th>{{ t('object') }}</th><th>{{ t('details') }}</th><th>IP</th></tr></thead>
     <tbody>
     {% for r in rows %}
-      <tr class="{{ 'row-warn' if r.action in ('login_failed', 'access_denied', 'login_blocked') }}">
-        <td class="nowrap">{{ r.created_at }}</td>
+      {% set warn = r.action in ('login_failed', 'access_denied', 'login_blocked') %}
+      <tr class="{{ 'row-warn' if warn }}">
+        <td class="nowrap muted">{{ r.created_at }}</td>
         <td>{{ r.full_name or '—' }}</td>
-        <td>{{ t('act_' ~ r.action) }}</td>
+        <td>{% if warn %}<span class="status status-rejected">{{ t('act_' ~ r.action) }}</span>{% else %}{{ t('act_' ~ r.action) }}{% endif %}</td>
         <td class="nowrap">
           {% if r.object_type == 'document' and r.object_id %}
             <a href="{{ url_for('documents.view', doc_id=r.object_id) }}">{{ t('obj_document') }} #{{ r.object_id }}</a>
           {% elif r.object_type %}{{ t('obj_' ~ r.object_type) }} #{{ r.object_id }}{% endif %}
         </td>
         <td class="muted">{{ r.details or '' }}</td>
-        <td class="muted">{{ r.ip_address or '' }}</td>
+        <td class="muted mono">{{ r.ip_address or '' }}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
   {% include '_pager.html' %}
+  {% else %}
+    {{ empty('audit', t('nothing_found')) }}
+  {% endif %}
 </section>
 {% endblock %}

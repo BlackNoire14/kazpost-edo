@@ -4,9 +4,9 @@
 <nav class="pager">
   {% set args = request.args.to_dict() %}
   {% if page > 1 %}{% set _ = args.update(page=page - 1) %}
-    <a class="btn btn-sm btn-outline" href="?{{ args | urlencode }}">←</a>{% endif %}
-  <span class="muted">{{ page }} / {{ pages }}</span>
+    <a class="btn btn-sm btn-outline" href="?{{ args | urlencode }}">{{ icon('arrow-left', 15) }} {{ t('prev_page') }}</a>{% endif %}
+  <span class="muted small">{{ t('page') }} {{ page }} / {{ pages }}</span>
   {% if page < pages %}{% set _ = args.update(page=page + 1) %}
-    <a class="btn btn-sm btn-outline" href="?{{ args | urlencode }}">→</a>{% endif %}
+    <a class="btn btn-sm btn-outline" href="?{{ args | urlencode }}">{{ t('next_page') }} {{ icon('arrow-right', 15) }}</a>{% endif %}
 </nav>
 {% endif %}

@@ -1,65 +1,70 @@
 {% extends 'base.html' %}
+{% from '_macros.html' import doc_cell, empty with context %}
 {% block title %}{{ t('tasks') }}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
     <h1>{{ t('tasks') }}</h1>
-    <p class="muted">{{ t('tasks_page_hint') }}</p>
+    <p class="sub">{{ t('tasks_page_hint') }}</p>
   </div>
 </div>
 
 <section class="card">
-  <h2>✔ {{ t('tasks_to_approve') }} ({{ to_approve | length }})</h2>
+  <div class="card-head">
+    <h2>{{ icon('check-circle', 20) }} {{ t('tasks_to_approve') }} <span class="counter">{{ to_approve | length }}</span></h2>
+    <span class="muted small">{{ t('tasks_to_approve_hint') }}</span>
+  </div>
   {% if to_approve %}
   <div class="table-wrap">
   <table class="table">
     <thead><tr>
-      <th>{{ t('due_date') }}</th><th>{{ t('reg_number') }}</th><th>{{ t('doc_title') }}</th>
-      <th>{{ t('doc_type') }}</th><th>{{ t('author') }}</th><th>{{ t('received_at') }}</th>
+      <th>{{ t('doc_title') }}</th><th>{{ t('due_date') }}</th><th>{{ t('received_at') }}</th><th></th>
     </tr></thead>
     <tbody>
     {% for d in to_approve %}
       {% set cls = 'overdue' if d.step_due and d.step_due < today else ('soon' if d.step_due and d.step_due <= soon else '') %}
-      <tr class="task-{{ cls }}">
+      <tr class="clickable task-{{ cls }}" data-href="{{ url_for('documents.view', doc_id=d.id) }}#decision">
+        <td>{{ doc_cell(d) }}</td>
         <td class="nowrap">
-          {% if cls == 'overdue' %}<span class="due-badge overdue">{{ t('overdue') }}</span>
-          {% elif cls == 'soon' %}<span class="due-badge soon">{{ t('due_soon') }}</span>{% endif %}
+          {% if cls == 'overdue' %}<span class="due-badge overdue">{{ icon('alert', 12) }} {{ t('overdue') }}</span>
+          {% elif cls == 'soon' %}<span class="due-badge soon">{{ icon('clock', 12) }} {{ t('due_soon') }}</span>{% endif %}
           {{ d.step_due | ddmmyyyy }}
         </td>
-        <td class="nowrap">{{ d.reg_number or '—' }}</td>
-        <td><a href="{{ url_for('documents.view', doc_id=d.id) }}#decision">{{ d.title }}</a></td>
-        <td>{{ d.doc_type | type_name }}</td>
-        <td>{{ d.author_name }}</td>
-        <td class="nowrap">{{ (d.assigned_at or '')[:16] }}</td>
+        <td class="nowrap muted">{{ (d.assigned_at or '')[:10] | ddmmyyyy }}</td>
+        <td class="right"><a class="btn btn-primary btn-sm" href="{{ url_for('documents.view', doc_id=d.id) }}#decision">{{ t('act_review') }}</a></td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
   {% else %}
-    <p class="empty">{{ t('no_tasks') }}</p>
+    {{ empty('check-circle', t('no_tasks'), t('no_tasks_approve'), True) }}
   {% endif %}
 </section>
 
 <section class="card">
-  <h2>↺ {{ t('tasks_to_rework') }} ({{ to_rework | length }})</h2>
+  <div class="card-head">
+    <h2>{{ icon('undo', 20) }} {{ t('tasks_to_rework') }} <span class="counter">{{ to_rework | length }}</span></h2>
+    <span class="muted small">{{ t('tasks_to_rework_hint') }}</span>
+  </div>
   {% if to_rework %}
+  <div class="table-wrap">
   <table class="table">
-    <thead><tr><th>{{ t('reg_number') }}</th><th>{{ t('doc_title') }}</th><th>{{ t('comment') }}</th>
-      <th>{{ t('due_date') }}</th></tr></thead>
+    <thead><tr><th>{{ t('doc_title') }}</th><th>{{ t('comment') }}</th><th>{{ t('due_date') }}</th><th></th></tr></thead>
     <tbody>
     {% for d in to_rework %}
-      <tr>
-        <td class="nowrap">{{ d.reg_number or '—' }}</td>
-        <td><a href="{{ url_for('documents.view', doc_id=d.id) }}">{{ d.title }}</a></td>
-        <td class="step-comment">{{ d.return_comment or '' }}</td>
+      <tr class="clickable" data-href="{{ url_for('documents.view', doc_id=d.id) }}">
+        <td>{{ doc_cell(d, False) }}</td>
+        <td><span class="muted" style="font-style:italic">{{ ('«' ~ d.return_comment ~ '»') if d.return_comment else '—' }}</span></td>
         <td class="nowrap">{{ d.due_date | ddmmyyyy }}</td>
+        <td class="right"><a class="btn btn-outline btn-sm" href="{{ url_for('documents.edit', doc_id=d.id) }}">{{ icon('edit', 14) }} {{ t('act_fix') }}</a></td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
+  </div>
   {% else %}
-    <p class="empty">{{ t('no_tasks') }}</p>
+    {{ empty('check-circle', t('no_tasks'), t('no_tasks_rework'), True) }}
   {% endif %}
 </section>
 {% endblock %}
