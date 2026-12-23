@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('version') }} {{ ver.version }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="doc-number">{{ doc.reg_number or t('no_number') }} · {{ t('version') }} {{ ver.version }}
+      {% if ver.version == doc.version %}({{ t('current_version') }}){% endif %}</div>
+    <h1>{{ ver.title }}</h1>
+    <p class="muted">{{ ver.created_at[:16] }} · {{ ver.user_name }}</p>
+  </div>
+  <a class="btn btn-outline" href="{{ url_for('documents.view', doc_id=doc.id) }}">← {{ t('back') }}</a>
+</div>
+<section class="card">
+  <div class="doc-paper">{{ ver.content }}</div>
+</section>
+{% endblock %}

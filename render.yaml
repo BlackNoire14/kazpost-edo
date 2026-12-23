@@ -1,0 +1,18 @@
+# Деплой на Render.com (бесплатный тариф).
+# Render → New → Blueprint → выбрать этот репозиторий — всё настроится по этому файлу.
+services:
+  - type: web
+    name: kazpost-edo
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # Один процесс: SQLite и фоновые напоминания рассчитаны на один экземпляр
+    startCommand: gunicorn run:app --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT
+    healthCheckPath: /login
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: EDO_SECRET_KEY
+        generateValue: true
+      - key: EDO_BEHIND_PROXY
+        value: "1"

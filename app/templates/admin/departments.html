@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('admin_departments') }}{% endblock %}
+{% macro dep_form(d=None) %}
+<form method="post" class="dep-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if d %}<input type="hidden" name="id" value="{{ d.id }}">{% endif %}
+  <input name="code" placeholder="{{ t('code') }}" value="{{ d.code if d else '' }}" required maxlength="12" class="w-code">
+  <input name="name_kk" placeholder="{{ t('name_kk') }}" value="{{ d.name_kk if d else '' }}" required>
+  <input name="name_ru" placeholder="{{ t('name_ru') }}" value="{{ d.name_ru if d else '' }}" required>
+  <select name="head_id">
+    <option value="">{{ t('head') }}: —</option>
+    {% for m in managers %}<option value="{{ m.id }}" {{ 'selected' if d and d.head_id == m.id }}>{{ m.full_name }}</option>{% endfor %}
+  </select>
+  {% if d %}<label class="checkbox"><input type="checkbox" name="is_active" value="1" {{ 'checked' if d.is_active }}> {{ t('active') }}</label>{% endif %}
+  <button class="btn btn-primary btn-sm" type="submit">{{ t('save') if d else '＋ ' ~ t('add') }}</button>
+</form>
+{% endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ t('admin_departments') }}</h1><p class="muted">{{ t('admin_departments_hint') }}</p></div>
+</div>
+<section class="card">
+  <h2>{{ t('add_department') }}</h2>
+  {{ dep_form() }}
+</section>
+<section class="card">
+  <table class="table">
+    <thead><tr><th>{{ t('code') }}</th><th>{{ t('department') }}</th><th>{{ t('head') }}</th>
+      <th>{{ t('users_count') }}</th><th>{{ t('docs_count') }}</th><th>{{ t('state') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for d in deps %}
+      {% if edit_id == d.id %}
+      <tr><td colspan="7">{{ dep_form(d) }}</td></tr>
+      {% else %}
+      <tr class="{{ 'inactive' if not d.is_active }}">
+        <td><code>{{ d.code }}</code></td>
+        <td>{{ d.name_kk }}<br><span class="muted">{{ d.name_ru }}</span></td>
+        <td>{{ d.head_name or '—' }}</td>
+        <td>{{ d.users_count }}</td><td>{{ d.docs_count }}</td>
+        <td>{{ t('active') if d.is_active else t('blocked') }}</td>
+        <td><a class="btn btn-sm btn-outline" href="?edit={{ d.id }}">✎</a></td>
+      </tr>
+      {% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

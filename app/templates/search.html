@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% set page_title = t('menu_search') if mode == 'search' else t('menu_archive') %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ page_title }}</h1>
+    <p class="muted">{{ t('search_hint') if mode == 'search' else t('archive_hint') }}</p>
+  </div>
+</div>
+
+<form method="get" class="card filters">
+  <div class="filter-grid">
+    <label class="wide">{{ t('search_text') }}
+      <input name="q" value="{{ f.q }}" placeholder="{{ t('search_placeholder') }}" autofocus>
+    </label>
+    <label>{{ t('reg_number') }}
+      <input name="reg_number" value="{{ f.reg_number }}" placeholder="СЗ-2026/0001">
+    </label>
+    <label>{{ t('doc_type') }}
+      <select name="doc_type"><option value="">{{ t('any') }}</option>
+        {% for code in doc_types %}<option value="{{ code }}" {{ 'selected' if f.doc_type == code }}>{{ code | type_name }}</option>{% endfor %}
+      </select>
+    </label>
+    {% if mode == 'search' %}
+    <label>{{ t('doc_status') }}
+      <select name="status"><option value="">{{ t('any') }}</option>
+        {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if f.status == s }}>{{ s | status_name }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <label>{{ t('author') }}
+      <select name="author"><option value="">{{ t('any') }}</option>
+        {% for a in authors %}<option value="{{ a.id }}" {{ 'selected' if f.author == a.id }}>{{ a.full_name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{{ t('department') }}
+      <select name="department"><option value="">{{ t('any') }}</option>
+        {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if f.department == d.id }}>{{ loc(d) }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{{ t('date_from') }}<input type="date" name="date_from" value="{{ f.date_from }}"></label>
+    <label>{{ t('date_to') }}<input type="date" name="date_to" value="{{ f.date_to }}"></label>
+    <label>{{ t('sort_by') }}
+      <select name="sort">
+        {% for s in ('new', 'old', 'number', 'due') %}<option value="{{ s }}" {{ 'selected' if f.sort == s }}>{{ t('sort_' ~ s) }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-outline" href="{{ request.path }}">{{ t('reset_filters') }}</a>
+    <button class="btn btn-primary" type="submit">🔍 {{ t('find') }}</button>
+  </div>
+</form>
+
+<section class="card">
+  <h2>{{ t('found') }}: {{ total }}</h2>
+  {% if rows %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th>{{ t('reg_number') }}</th><th>{{ t('doc_title') }}</th><th>{{ t('doc_type') }}</th>
+      <th>{{ t('author') }}</th><th>{{ t('department') }}</th><th>{{ t('doc_status') }}</th>
+      <th>{{ t('created_at') }}</th><th></th>
+    </tr></thead>
+    <tbody>
+    {% for d in rows %}
+      <tr>
+        <td class="nowrap">{{ d.reg_number or '—' }}</td>
+        <td><a href="{{ url_for('documents.view', doc_id=d.id) }}">{{ d.title }}</a></td>
+        <td>{{ d.doc_type | type_name }}</td>
+        <td>{{ d.author_name }}</td>
+        <td>{{ loc(d, 'dep_name') }}</td>
+        <td><span class="status status-{{ d.status }}">{{ d.status | status_name }}</span></td>
+        <td class="nowrap">{{ d.created_at[:10] | ddmmyyyy }}</td>
+        <td><a class="btn btn-sm btn-outline" href="{{ url_for('pdf.export', doc_id=d.id) }}" target="_blank" title="PDF">PDF</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include '_pager.html' %}
+  {% else %}
+    <p class="empty">{{ t('nothing_found') }}</p>
+  {% endif %}
+</section>
+{% endblock %}

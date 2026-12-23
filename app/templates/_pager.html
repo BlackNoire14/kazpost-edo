@@ -1,0 +1,12 @@
+{# Постраничная навигация: нужны total, page, per_page #}
+{% set pages = ((total + per_page - 1) // per_page) %}
+{% if pages > 1 %}
+<nav class="pager">
+  {% set args = request.args.to_dict() %}
+  {% if page > 1 %}{% set _ = args.update(page=page - 1) %}
+    <a class="btn btn-sm btn-outline" href="?{{ args | urlencode }}">←</a>{% endif %}
+  <span class="muted">{{ page }} / {{ pages }}</span>
+  {% if page < pages %}{% set _ = args.update(page=page + 1) %}
+    <a class="btn btn-sm btn-outline" href="?{{ args | urlencode }}">→</a>{% endif %}
+</nav>
+{% endif %}

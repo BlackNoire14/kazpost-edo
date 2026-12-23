@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="{{ 'kk' if get_lang() == 'kk' else 'ru' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ t('app_short') }}{% endblock %} — {{ t('app_name') }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% if g.user %}with-sidebar{% else %}guest{% endif %}">
+
+<header class="topbar">
+  <a class="brand" href="{{ url_for('main.index') }}">
+    <span class="brand-mark">✉</span>
+    <span class="brand-text">
+      <strong>{{ t('app_short') }}</strong>
+      <small>{{ t('company') }}</small>
+    </span>
+  </a>
+
+  <div class="topbar-right">
+    <nav class="lang-switch" aria-label="{{ t('language') }}">
+      {% for code, label in [('kk', 'Қаз'), ('ru', 'Рус')] %}
+        <a href="{{ url_for('main.set_lang', code=code, next=request.full_path) }}"
+           class="{{ 'active' if get_lang() == code }}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+
+    {% if g.user %}
+      <a class="bell" href="{{ url_for('notifications.index', unread=1) }}" title="{{ t('notifications') }}">🔔
+        <span class="bell-count" id="bell-count" {{ 'hidden' if not unread_notifications }}>{{ unread_notifications }}</span></a>
+      <div class="user-box">
+        <span class="user-name">{{ g.user.full_name }}</span>
+        <span class="badge role-{{ g.user.role }}">{{ g.user.role | role_name }}</span>
+      </div>
+      <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-light btn-sm" type="submit">{{ t('logout') }}</button>
+      </form>
+    {% endif %}
+  </div>
+</header>
+
+<div class="layout">
+  {% if g.user %}
+  <aside class="sidebar">
+    <nav>
+      {% set ep = request.endpoint or '' %}
+      <a href="{{ url_for('main.dashboard') }}" class="{{ 'active' if ep == 'main.dashboard' }}">
+        <span class="ico">▦</span>{{ t('menu_dashboard') }}</a>
+      <a href="{{ url_for('documents.new_choose') }}" class="{{ 'active' if ep in ('documents.new_choose', 'documents.new') }}">
+        <span class="ico">＋</span>{{ t('menu_new_doc') }}</a>
+      <div class="section">{{ t('menu_documents') }}</div>
+      {% for kind, ico in [('incoming', '⇣'), ('outgoing', '⇡'), ('drafts', '✎')] %}
+      <a href="{{ url_for('documents.doc_list', kind=kind) }}"
+         class="{{ 'active' if ep == 'documents.doc_list' and request.view_args.kind == kind }}">
+        <span class="ico">{{ ico }}</span>{{ t(kind) }}
+        {% if nav_counts and nav_counts[kind] %}<span class="count">{{ nav_counts[kind] }}</span>{% endif %}</a>
+      {% endfor %}
+      <div class="section">{{ t('menu_work') }}</div>
+      <a href="{{ url_for('approvals.tasks') }}" class="{{ 'active' if ep == 'approvals.tasks' }}">
+        <span class="ico">⏱</span>{{ t('tasks') }}
+        {% if nav_counts and nav_counts.tasks %}<span class="count">{{ nav_counts.tasks }}</span>{% endif %}</a>
+      <a href="{{ url_for('notifications.index') }}" class="{{ 'active' if ep == 'notifications.index' }}">
+        <span class="ico">🔔</span>{{ t('notifications') }}
+        {% if unread_notifications %}<span class="count">{{ unread_notifications }}</span>{% endif %}</a>
+      <a href="{{ url_for('search.search') }}" class="{{ 'active' if ep == 'search.search' }}">
+        <span class="ico">🔍</span>{{ t('menu_search') }}</a>
+      <a href="{{ url_for('search.archive') }}" class="{{ 'active' if ep == 'search.archive' }}">
+        <span class="ico">🗄</span>{{ t('menu_archive') }}</a>
+      {% if g.user.role in ('admin', 'manager') %}
+      <div class="section">{{ t('menu_admin') }}</div>
+      {% if g.user.role == 'admin' %}
+      {% for e, ico, key in [('admin.users', '👥', 'admin_users'), ('admin.departments', '🏢', 'admin_departments'),
+                             ('admin.templates', '🗎', 'admin_templates')] %}
+      <a href="{{ url_for(e) }}" class="{{ 'active' if ep.startswith(e) }}"><span class="ico">{{ ico }}</span>{{ t(key) }}</a>
+      {% endfor %}
+      {% endif %}
+      <a href="{{ url_for('admin.audit') }}" class="{{ 'active' if ep == 'admin.audit' }}"><span class="ico">📜</span>{{ t('admin_audit') }}</a>
+      {% endif %}
+      {% block sidebar_extra %}{% endblock %}
+    </nav>
+  </aside>
+  {% endif %}
+
+  <main class="content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<footer class="footer">{{ t('demo_note') }}</footer>
+{% if g.user %}<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>{% endif %}
+</body>
+</html>

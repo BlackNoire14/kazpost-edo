@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('menu_dashboard') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ t('menu_dashboard') }}</h1>
+    <p class="muted">{{ g.user.full_name }} · {{ g.user.position or '' }} ·
+      {{ loc(g.user, 'dep_name') }}</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('documents.new_choose') }}">＋ {{ t('menu_new_doc') }}</a>
+</div>
+
+<div class="cards">
+  {% set items = [
+      ('incoming', 'blue', '⇣'), ('outgoing', 'teal', '⇡'), ('drafts', 'gray', '✎'),
+      ('tasks', 'orange', '⏱'), ('notifications', 'purple', '🔔')] %}
+  {% for key, color, icon in items %}
+  {% set link = url_for('documents.doc_list', kind=key) if key in ('incoming', 'outgoing', 'drafts')
+       else (url_for('approvals.tasks') if key == 'tasks' else url_for('notifications.index', unread=1)) %}
+  <a class="stat stat-{{ color }}" href="{{ link }}">
+    <div class="stat-icon">{{ icon }}</div>
+    <div>
+      <div class="stat-value">{{ counters[key] }}</div>
+      <div class="stat-label">{{ t(key) }}</div>
+      <div class="stat-hint">{{ t(key ~ '_hint') }}</div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+
+<section class="card">
+  <h2>{{ t('recent_documents') }}</h2>
+  {% if recent %}
+    <table class="table">
+      <thead>
+        <tr>
+          <th>{{ t('reg_number') }}</th><th>{{ t('doc_title') }}</th><th>{{ t('doc_type') }}</th>
+          <th>{{ t('author') }}</th><th>{{ t('doc_status') }}</th><th>{{ t('updated_at') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for d in recent %}
+        <tr>
+          <td>{{ d.reg_number or t('no_number') }}</td>
+          <td><a href="{{ url_for('documents.view', doc_id=d.id) }}">{{ d.title }}</a></td>
+          <td>{{ d.doc_type | type_name }}</td>
+          <td>{{ d.author_name }}</td>
+          <td><span class="status status-{{ d.status }}">{{ d.status | status_name }}</span></td>
+          <td>{{ d.updated_at[:16] }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty">{{ t('no_documents') }}</p>
+  {% endif %}
+</section>
+{% endblock %}

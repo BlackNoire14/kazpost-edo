@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('admin_templates') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ t('admin_templates') }}</h1><p class="muted">{{ t('admin_templates_hint') }}</p></div>
+  <a class="btn btn-primary" href="{{ url_for('admin.template_edit') }}">＋ {{ t('add_template') }}</a>
+</div>
+<section class="card">
+  <table class="table">
+    <thead><tr><th>{{ t('code') }}</th><th>{{ t('doc_type') }}</th><th>{{ t('template') }}</th>
+      <th>{{ t('fields') }}</th><th>{{ t('used_times') }}</th><th>{{ t('state') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr class="{{ 'inactive' if not r.is_active }}">
+        <td><code>{{ r.code }}</code></td>
+        <td><span class="tpl-type type-{{ r.doc_type }}">{{ r.doc_type | type_name }}</span></td>
+        <td>{{ r.name_kk }}<br><span class="muted">{{ r.name_ru }}</span></td>
+        <td>{{ r.fields_json | fromjson | length }}</td>
+        <td>{{ r.used }}</td>
+        <td>{{ t('active') if r.is_active else t('blocked') }}</td>
+        <td><a class="btn btn-sm btn-outline" href="{{ url_for('admin.template_edit', tpl_id=r.id) }}">✎</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

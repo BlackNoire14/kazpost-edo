@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}{{ user.full_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ user.full_name }}</h1><p class="muted"><code>{{ user.username }}</code> · {{ t('registered') }}: {{ user.created_at[:16] }}</p></div>
+  <a class="btn btn-outline" href="{{ url_for('admin.users') }}">← {{ t('back') }}</a>
+</div>
+<form method="post" class="card narrow">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid-2">
+    <label class="span-2">{{ t('full_name') }} *<input name="full_name" required value="{{ request.form.full_name or user.full_name }}"></label>
+    <label>{{ t('email') }}<input type="email" name="email" value="{{ request.form.email or user.email or '' }}"></label>
+    <label>{{ t('position') }}<input name="position" value="{{ request.form.position or user.position or '' }}"></label>
+    <label>{{ t('department') }}
+      <select name="department_id">
+        <option value="">—</option>
+        {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if d.id == user.department_id }}>{{ loc(d) }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{{ t('role') }} *
+      <select name="role">
+        {% for r in roles %}<option value="{{ r }}" {{ 'selected' if r == user.role }}>{{ r | role_name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="checkbox span-2"><input type="checkbox" name="is_active" value="1" {{ 'checked' if user.is_active }}> {{ t('account_active') }}</label>
+    <label class="span-2">{{ t('new_password') }}
+      <input type="password" name="new_password" minlength="6" autocomplete="new-password" placeholder="{{ t('new_password_hint') }}">
+    </label>
+  </div>
+  <div class="form-actions"><button class="btn btn-primary" type="submit">{{ t('save') }}</button></div>
+</form>
+{% endblock %}

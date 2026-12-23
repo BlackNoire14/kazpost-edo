@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% macro v(name, default='') -%}{{ form[name] if form and name in form else (tpl[name] if tpl else default) }}{%- endmacro %}
+{% block title %}{{ t('admin_templates') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ (tpl.name_kk if get_lang() == 'kk' else tpl.name_ru) if tpl else t('add_template') }}</h1>
+    <p class="muted">{{ t('template_editor_hint') }}</p></div>
+  <a class="btn btn-outline" href="{{ url_for('admin.templates') }}">← {{ t('back') }}</a>
+</div>
+
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid-2">
+    <label>{{ t('code') }} * <input name="code" required pattern="[a-z][a-z0-9_]{1,40}" value="{{ v('code') }}"></label>
+    <label>{{ t('doc_type') }} *
+      <select name="doc_type">
+        {% for c in doc_types %}<option value="{{ c }}" {{ 'selected' if v('doc_type') == c }}>{{ c | type_name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{{ t('name_kk') }} * <input name="name_kk" required value="{{ v('name_kk') }}"></label>
+    <label>{{ t('name_ru') }} * <input name="name_ru" required value="{{ v('name_ru') }}"></label>
+    <label class="span-2">{{ t('fields') }} (JSON)
+      <textarea name="fields_json" rows="10" class="mono">{{ v('fields_json', '[]') }}</textarea>
+      <span class="hint">{{ t('fields_json_hint') }}</span>
+    </label>
+    <label>{{ t('body_kk') }}<textarea name="body_kk" rows="14" class="mono">{{ v('body_kk') }}</textarea></label>
+    <label>{{ t('body_ru') }} *<textarea name="body_ru" rows="14" class="mono">{{ v('body_ru') }}</textarea></label>
+    <p class="hint span-2">{{ t('system_placeholders') }}:
+      {% for s in system_fields %}<code>{{ '{{' ~ s ~ '}}' }}</code> {% endfor %}</p>
+    <label class="checkbox span-2"><input type="checkbox" name="is_active" value="1"
+      {{ 'checked' if (form and form.is_active) or (not form and (not tpl or tpl.is_active)) }}> {{ t('active') }}</label>
+  </div>
+  <div class="form-actions"><button class="btn btn-primary" type="submit">{{ t('save') }}</button></div>
+</form>
+{% endblock %}

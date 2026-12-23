@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('menu_new_doc') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ t('menu_new_doc') }}</h1>
+    <p class="muted">{{ t('choose_template_hint') }}</p>
+  </div>
+</div>
+
+<div class="tpl-grid">
+  {% for tpl in templates %}
+  <a class="tpl-card" href="{{ url_for('documents.new', template_id=tpl.id) }}">
+    <span class="tpl-type type-{{ tpl.doc_type }}">{{ tpl.doc_type | type_name }}</span>
+    <strong>{{ loc(tpl) }}</strong>
+    <small>{{ t('fields_count', n=(tpl.fields_json | fromjson | length)) }}</small>
+  </a>
+  {% endfor %}
+  <a class="tpl-card free" href="{{ url_for('documents.new', template_id=None) }}">
+    <span class="tpl-type">✎</span>
+    <strong>{{ t('free_document') }}</strong>
+    <small>{{ t('free_document_hint') }}</small>
+  </a>
+</div>
+{% endblock %}
