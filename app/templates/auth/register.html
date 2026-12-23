@@ -1,48 +1,44 @@
-{% extends 'base.html' %}
+{% extends 'auth/_layout.html' %}
 {% block title %}{{ t('register') }}{% endblock %}
+{% block box_class %}wide{% endblock %}
 {% block content %}
-<div class="auth-wrap">
-  <div class="card auth-card wide">
-    <h1>{{ t('register') }}</h1>
-    <p class="muted">{{ t('register_hint') }}</p>
+<h1>{{ t('register') }}</h1>
+<p class="lead">{{ t('register_hint') }}</p>
 
-    <form method="post" class="grid-2">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-      <label>{{ t('username') }} *
-        <input name="username" required pattern="[A-Za-z0-9._\-]{3,32}"
-               value="{{ form.username or '' }}" autocomplete="username">
-      </label>
-      <label>{{ t('full_name') }} *
-        <input name="full_name" required value="{{ form.full_name or '' }}">
-      </label>
-      <label>{{ t('email') }}
-        <input type="email" name="email" value="{{ form.email or '' }}">
-      </label>
-      <label>{{ t('position') }}
-        <input name="position" value="{{ form.position or '' }}">
-      </label>
-      <label class="span-2">{{ t('department') }} *
-        <select name="department_id" required>
-          <option value="">{{ t('select_placeholder') }}</option>
-          {% for d in departments %}
-            <option value="{{ d.id }}" {{ 'selected' if form.department_id|string == d.id|string }}>
-              {{ loc(d) }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label>{{ t('password') }} *
-        <input type="password" name="password" required minlength="6" autocomplete="new-password">
-      </label>
-      <label>{{ t('password_confirm') }} *
-        <input type="password" name="password2" required minlength="6" autocomplete="new-password">
-      </label>
-
-      <div class="span-2">
-        <button class="btn btn-primary btn-block" type="submit">{{ t('register_btn') }}</button>
-      </div>
-    </form>
-    <p class="center">{{ t('have_account') }} <a href="{{ url_for('auth.login') }}">{{ t('login') }}</a></p>
+<form method="post" class="grid-2">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>{{ t('full_name') }} <span class="req">*</span>
+    <input name="full_name" required value="{{ form.full_name or '' }}" placeholder="{{ t('full_name_ph') }}">
+  </label>
+  <label>{{ t('username') }} <span class="req">*</span>
+    <input name="username" required pattern="[A-Za-z0-9._\-]{3,32}"
+           value="{{ form.username or '' }}" autocomplete="username" placeholder="ivanov.a">
+    <span class="hint">{{ t('username_hint') }}</span>
+  </label>
+  <label>{{ t('email') }}
+    <input type="email" name="email" value="{{ form.email or '' }}" placeholder="name@example.kz">
+  </label>
+  <label>{{ t('position') }}
+    <input name="position" value="{{ form.position or '' }}">
+  </label>
+  <label class="span-2">{{ t('department') }} <span class="req">*</span>
+    <select name="department_id" required>
+      <option value="">{{ t('select_placeholder') }}</option>
+      {% for d in departments %}
+        <option value="{{ d.id }}" {{ 'selected' if form.department_id|string == d.id|string }}>{{ loc(d) }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>{{ t('password') }} <span class="req">*</span>
+    <input type="password" name="password" required minlength="6" autocomplete="new-password">
+    <span class="hint">{{ t('password_hint') }}</span>
+  </label>
+  <label>{{ t('password_confirm') }} <span class="req">*</span>
+    <input type="password" name="password2" required minlength="6" autocomplete="new-password">
+  </label>
+  <div class="span-2">
+    <button class="btn btn-primary btn-lg btn-block" type="submit">{{ t('register_btn') }}</button>
   </div>
-</div>
+</form>
+<p class="alt">{{ t('have_account') }} <a href="{{ url_for('auth.login') }}">{{ t('login') }}</a></p>
 {% endblock %}

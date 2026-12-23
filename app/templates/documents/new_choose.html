@@ -1,23 +1,29 @@
 {% extends 'base.html' %}
 {% block title %}{{ t('menu_new_doc') }}{% endblock %}
+{% set type_icons = {'statement': 'user', 'memo': 'message', 'order': 'file', 'letter': 'mail', 'report': 'audit'} %}
 {% block content %}
+{% set wstep = 1 %}{% include 'documents/_wizard.html' %}
+
 <div class="page-head">
   <div>
-    <h1>{{ t('menu_new_doc') }}</h1>
-    <p class="muted">{{ t('choose_template_hint') }}</p>
+    <h1>{{ t('choose_tpl_title') }}</h1>
+    <p class="sub">{{ t('choose_template_hint') }}</p>
   </div>
 </div>
 
 <div class="tpl-grid">
   {% for tpl in templates %}
   <a class="tpl-card" href="{{ url_for('documents.new', template_id=tpl.id) }}">
+    <span class="go">{{ icon('arrow-right', 20) }}</span>
+    <span class="tpl-ico ico-{{ tpl.doc_type }}">{{ icon(type_icons.get(tpl.doc_type, 'file'), 24) }}</span>
     <span class="tpl-type type-{{ tpl.doc_type }}">{{ tpl.doc_type | type_name }}</span>
     <strong>{{ loc(tpl) }}</strong>
-    <small>{{ t('fields_count', n=(tpl.fields_json | fromjson | length)) }}</small>
+    <small>{{ t('fields_count', n=(tpl.fields_json | fromjson | length)) }} · {{ t('tpl_auto_text') }}</small>
   </a>
   {% endfor %}
   <a class="tpl-card free" href="{{ url_for('documents.new', template_id=None) }}">
-    <span class="tpl-type">✎</span>
+    <span class="go">{{ icon('arrow-right', 20) }}</span>
+    <span class="tpl-ico ico-free">{{ icon('edit', 22) }}</span>
     <strong>{{ t('free_document') }}</strong>
     <small>{{ t('free_document_hint') }}</small>
   </a>

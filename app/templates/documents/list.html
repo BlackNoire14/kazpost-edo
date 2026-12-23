@@ -1,13 +1,22 @@
 {% extends 'base.html' %}
+{% from '_macros.html' import doc_cell, empty with context %}
 {% block title %}{{ t(kind) }}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
-    <h1>{{ t(kind) }}</h1>
-    <p class="muted">{{ t(kind ~ '_hint') }}</p>
+    <h1>{{ t('menu_documents') }}</h1>
+    <p class="sub">{{ t(kind ~ '_explain') }}</p>
   </div>
-  <a class="btn btn-primary" href="{{ url_for('documents.new_choose') }}">＋ {{ t('menu_new_doc') }}</a>
+  <a class="btn btn-primary" href="{{ url_for('documents.new_choose') }}">{{ icon('plus', 18) }} {{ t('menu_new_doc') }}</a>
 </div>
+
+<nav class="tabs">
+  {% for k, ico in [('incoming', 'inbox'), ('outgoing', 'send'), ('drafts', 'draft')] %}
+    <a href="{{ url_for('documents.doc_list', kind=k) }}" class="{{ 'active' if k == kind }}">{{ icon(ico, 17) }} {{ t(k) }}
+      {% if k == kind %}<span class="counter">{{ docs | length }}</span>
+      {% elif nav_counts and nav_counts[k] %}<span class="counter">{{ nav_counts[k] }}</span>{% endif %}</a>
+  {% endfor %}
+</nav>
 
 <section class="card">
   {% if docs %}
@@ -15,28 +24,30 @@
   <table class="table">
     <thead>
       <tr>
-        <th>{{ t('reg_number') }}</th><th>{{ t('doc_title') }}</th><th>{{ t('doc_type') }}</th>
-        <th>{{ t('author') }}</th><th>{{ t('doc_status') }}</th><th>{{ t('due_date') }}</th>
-        <th>{{ t('updated_at') }}</th>
+        <th>{{ t('doc_title') }}</th>
+        <th>{{ t('doc_status') }}</th><th>{{ t('due_date') }}</th><th>{{ t('updated_at') }}</th><th></th>
       </tr>
     </thead>
     <tbody>
     {% for d in docs %}
-      <tr>
-        <td class="nowrap">{{ d.reg_number or t('no_number') }}</td>
-        <td><a href="{{ url_for('documents.view', doc_id=d.id) }}">{{ d.title }}</a></td>
-        <td>{{ d.doc_type | type_name }}</td>
-        <td>{{ d.author_name }}</td>
+      {% set overdue = d.due_date and d.due_date < today_iso() and d.status not in ('approved', 'rejected', 'archived') %}
+      <tr class="clickable" data-href="{{ url_for('documents.view', doc_id=d.id) }}">
+        <td>{{ doc_cell(d) }}</td>
         <td><span class="status status-{{ d.status }}">{{ d.status | status_name }}</span></td>
-        <td class="nowrap">{{ d.due_date | ddmmyyyy }}</td>
-        <td class="nowrap">{{ d.updated_at[:16] }}</td>
+        <td class="nowrap {{ 'due overdue' if overdue }}">{% if overdue %}{{ icon('alert', 14) }} {% endif %}{{ d.due_date | ddmmyyyy }}</td>
+        <td class="nowrap muted">{{ d.updated_at[:10] | ddmmyyyy }}</td>
+        <td class="right"><span class="muted">{{ icon('chevron-right', 18) }}</span></td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
   {% else %}
-    <p class="empty">{{ t('no_documents') }}</p>
+    {% call empty({'incoming': 'inbox', 'outgoing': 'send', 'drafts': 'draft'}[kind], t('no_documents'), t(kind ~ '_empty')) %}
+      {% if kind != 'incoming' %}
+      <a class="btn btn-primary" href="{{ url_for('documents.new_choose') }}">{{ icon('plus', 18) }} {{ t('menu_new_doc') }}</a>
+      {% endif %}
+    {% endcall %}
   {% endif %}
 </section>
 {% endblock %}

@@ -54,10 +54,11 @@ def create_app(test_config=None):
     if not app.config.get("SECRET_KEY"):
         app.config["SECRET_KEY"] = _load_or_create_secret(app.instance_path)
 
-    from . import admin, api, approvals, auth, db, documents, i18n, main, notifications, pdf, search, security
+    from . import admin, api, approvals, auth, db, documents, i18n, main, notifications, pdf, search, security, ui
 
     db.init_app(app)
     i18n.init_app(app)
+    ui.init_app(app)
     security.init_app(app)
 
     app.register_blueprint(auth.bp)

@@ -1,24 +1,29 @@
 {% extends 'base.html' %}
 {% block title %}{{ t('menu_dashboard') }}{% endblock %}
+{% set type_icons = {'statement': 'user', 'memo': 'message', 'order': 'file', 'letter': 'mail', 'report': 'audit'} %}
 {% block content %}
-<div class="page-head">
+<section class="hero">
   <div>
-    <h1>{{ t('menu_dashboard') }}</h1>
-    <p class="muted">{{ g.user.full_name }} · {{ g.user.position or '' }} ·
-      {{ loc(g.user, 'dep_name') }}</p>
+    <h1>{{ t(greeting) }}, {{ g.user.full_name.split()[1] if g.user.full_name.split()|length > 1 else g.user.full_name }}!</h1>
+    <p>{{ today | ddmmyyyy }} · {{ g.user.position or (g.user.role | role_name) }}{% if loc(g.user, 'dep_name') %} · {{ loc(g.user, 'dep_name') }}{% endif %}</p>
   </div>
-  <a class="btn btn-primary" href="{{ url_for('documents.new_choose') }}">＋ {{ t('menu_new_doc') }}</a>
-</div>
+  <div class="actions">
+    <a class="btn btn-outline" href="{{ url_for('approvals.tasks') }}">{{ icon('tasks', 18) }} {{ t('tasks') }}</a>
+    <a class="btn btn-accent" href="{{ url_for('documents.new_choose') }}">{{ icon('plus', 18) }} {{ t('menu_new_doc') }}</a>
+  </div>
+</section>
 
-<div class="cards">
-  {% set items = [
-      ('incoming', 'blue', '⇣'), ('outgoing', 'teal', '⇡'), ('drafts', 'gray', '✎'),
-      ('tasks', 'orange', '⏱'), ('notifications', 'purple', '🔔')] %}
-  {% for key, color, icon in items %}
-  {% set link = url_for('documents.doc_list', kind=key) if key in ('incoming', 'outgoing', 'drafts')
-       else (url_for('approvals.tasks') if key == 'tasks' else url_for('notifications.index', unread=1)) %}
-  <a class="stat stat-{{ color }}" href="{{ link }}">
-    <div class="stat-icon">{{ icon }}</div>
+<div class="stats">
+  {% for key, color, ico, link in [
+      ('incoming', 'blue', 'inbox', url_for('documents.doc_list', kind='incoming')),
+      ('outgoing', 'green', 'send', url_for('documents.doc_list', kind='outgoing')),
+      ('drafts', 'gray', 'draft', url_for('documents.doc_list', kind='drafts')),
+      ('notifications', 'purple', 'bell', url_for('notifications.index', unread=1))] %}
+  <a class="stat" href="{{ link }}">
+    <div class="stat-top">
+      <span class="stat-ico c-{{ color }}">{{ icon(ico, 21) }}</span>
+      <span class="go">{{ icon('arrow-right', 18) }}</span>
+    </div>
     <div>
       <div class="stat-value">{{ counters[key] }}</div>
       <div class="stat-label">{{ t(key) }}</div>
@@ -28,31 +33,105 @@
   {% endfor %}
 </div>
 
-<section class="card">
-  <h2>{{ t('recent_documents') }}</h2>
-  {% if recent %}
-    <table class="table">
-      <thead>
-        <tr>
-          <th>{{ t('reg_number') }}</th><th>{{ t('doc_title') }}</th><th>{{ t('doc_type') }}</th>
-          <th>{{ t('author') }}</th><th>{{ t('doc_status') }}</th><th>{{ t('updated_at') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-      {% for d in recent %}
-        <tr>
-          <td>{{ d.reg_number or t('no_number') }}</td>
-          <td><a href="{{ url_for('documents.view', doc_id=d.id) }}">{{ d.title }}</a></td>
-          <td>{{ d.doc_type | type_name }}</td>
-          <td>{{ d.author_name }}</td>
-          <td><span class="status status-{{ d.status }}">{{ d.status | status_name }}</span></td>
-          <td>{{ d.updated_at[:16] }}</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  {% else %}
-    <p class="empty">{{ t('no_documents') }}</p>
-  {% endif %}
-</section>
+<div class="dash-grid">
+  <div>
+    <section class="card">
+      <div class="card-head">
+        <h2>{{ icon('bulb', 20) }} {{ t('attention_title') }}
+          {% if to_approve or to_rework %}<span class="counter">{{ to_approve|length + to_rework|length }}</span>{% endif %}</h2>
+        <a class="link" href="{{ url_for('approvals.tasks') }}">{{ t('view_all') }} {{ icon('chevron-right', 16) }}</a>
+      </div>
+      {% if to_approve or to_rework %}
+      <ul class="todo">
+        {% for d in to_approve %}
+          {% set cls = 'overdue' if d.step_due and d.step_due < today else ('soon' if d.step_due and d.step_due <= soon else 'ok') %}
+          <li><a class="todo-row" href="{{ url_for('documents.view', doc_id=d.id) }}#decision">
+            <span class="todo-ico c-blue">{{ icon('check-circle', 20) }}</span>
+            <div class="todo-main">
+              <div class="todo-title">{{ d.title }}</div>
+              <div class="todo-meta">
+                <span>{{ t('need_decision') }}</span> · <span>{{ d.author_name }}</span>
+                {% if d.step_due %}<span class="due-badge {{ cls }}">{{ icon('clock', 12) }}
+                  {{ t('overdue') if cls == 'overdue' else '' }} {{ d.step_due | ddmmyyyy }}</span>{% endif %}
+              </div>
+            </div>
+            <span class="btn btn-primary btn-sm">{{ t('act_review') }}</span>
+          </a></li>
+        {% endfor %}
+        {% for d in to_rework %}
+          <li><a class="todo-row" href="{{ url_for('documents.view', doc_id=d.id) }}">
+            <span class="todo-ico c-orange">{{ icon('undo', 20) }}</span>
+            <div class="todo-main">
+              <div class="todo-title">{{ d.title }}</div>
+              <div class="todo-meta"><span>{{ t('need_rework') }}</span>{% if d.reg_number %} · <span>{{ d.reg_number }}</span>{% endif %}</div>
+              {% if d.return_comment %}<div class="todo-note">«{{ d.return_comment }}»</div>{% endif %}
+            </div>
+            <span class="btn btn-outline btn-sm">{{ t('act_fix') }}</span>
+          </a></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        <div class="empty success">
+          <div class="empty-ico">{{ icon('check-circle', 28) }}</div>
+          <strong>{{ t('attention_empty_t') }}</strong>
+          <p>{{ t('attention_empty') }}</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>{{ icon('history', 20) }} {{ t('recent_documents') }}</h2>
+        <a class="link" href="{{ url_for('search.search') }}">{{ t('view_all') }} {{ icon('chevron-right', 16) }}</a>
+      </div>
+      {% if recent %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>{{ t('doc_title') }}</th><th>{{ t('doc_status') }}</th><th>{{ t('updated_at') }}</th></tr></thead>
+          <tbody>
+          {% for d in recent %}
+            <tr class="clickable" data-href="{{ url_for('documents.view', doc_id=d.id) }}">
+              <td><div class="doc-cell">
+                <span class="doc-ico ico-{{ d.doc_type }}">{{ icon(type_icons.get(d.doc_type, 'file'), 18) }}</span>
+                <div><a href="{{ url_for('documents.view', doc_id=d.id) }}">{{ d.title }}</a>
+                  <div class="meta">{{ d.doc_type | type_name }} · {{ d.reg_number or t('no_number') }} · {{ d.author_name }}</div></div>
+              </div></td>
+              <td><span class="status status-{{ d.status }}">{{ d.status | status_name }}</span></td>
+              <td class="nowrap muted">{{ d.updated_at[:10] | ddmmyyyy }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="empty">
+          <div class="empty-ico">{{ icon('file', 26) }}</div>
+          <strong>{{ t('no_documents') }}</strong>
+          <p>{{ t('no_docs_cta') }}</p>
+          <a class="btn btn-primary" href="{{ url_for('documents.new_choose') }}">{{ icon('plus', 18) }} {{ t('menu_new_doc') }}</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside>
+    <section class="card">
+      <div class="card-head"><h2>{{ icon('route', 20) }} {{ t('how_title') }}</h2></div>
+      <ol class="howto">
+        {% for n in range(1, 5) %}
+        <li><span class="num">{{ n }}</span><div><strong>{{ t('how_' ~ n ~ '_t') }}</strong><span>{{ t('how_' ~ n ~ '_d') }}</span></div></li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>{{ icon('sparkle', 20) }} {{ t('quick_actions') }}</h2></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:8px">
+        <a class="btn btn-outline" style="justify-content:flex-start" href="{{ url_for('documents.new_choose') }}">{{ icon('plus', 18) }} {{ t('menu_new_doc') }}</a>
+        <a class="btn btn-outline" style="justify-content:flex-start" href="{{ url_for('search.search') }}">{{ icon('search', 18) }} {{ t('menu_search') }}</a>
+        <a class="btn btn-outline" style="justify-content:flex-start" href="{{ url_for('search.archive') }}">{{ icon('archive', 18) }} {{ t('menu_archive') }}</a>
+      </div>
+    </section>
+  </aside>
+</div>
 {% endblock %}

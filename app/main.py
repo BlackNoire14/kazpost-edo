@@ -1,4 +1,6 @@
 """Главная страница, личный кабинет и переключение языка."""
+from datetime import date, datetime, timedelta
+
 from flask import Blueprint, current_app, g, redirect, request, session, url_for, render_template
 
 from .auth import login_required
@@ -66,6 +68,24 @@ def dashboard():
         " JOIN users u ON u.id = d.author_id"
         " WHERE d.author_id = ?"
         "    OR d.id IN (SELECT document_id FROM approval_steps WHERE approver_id = ?)"
-        " ORDER BY d.updated_at DESC LIMIT 10",
+        " ORDER BY d.updated_at DESC LIMIT 8",
         (uid, uid))
-    return render_template("dashboard.html", counters=dashboard_counters(uid), recent=recent)
+    # Блок «Требует вашего внимания»: документы на решение и возвращённые на доработку
+    to_approve = query_all(
+        "SELECT s.due_date AS step_due, d.id, d.title, d.reg_number, d.doc_type, u.full_name AS author_name"
+        " FROM approval_steps s JOIN documents d ON d.id = s.document_id"
+        " JOIN users u ON u.id = d.author_id"
+        " WHERE s.approver_id = ? AND s.status = 'pending'"
+        " ORDER BY s.due_date IS NULL, s.due_date LIMIT 6", (uid,))
+    to_rework = query_all(
+        "SELECT d.id, d.title, d.reg_number, d.doc_type, d.due_date,"
+        " (SELECT comment FROM approval_steps WHERE document_id = d.id AND status = 'returned'"
+        "   ORDER BY decided_at DESC LIMIT 1) AS return_comment"
+        " FROM documents d WHERE d.author_id = ? AND d.status = 'returned'"
+        " ORDER BY d.updated_at DESC LIMIT 6", (uid,))
+    hour = datetime.now().hour
+    greeting = "greet_morning" if 5 <= hour < 12 else ("greet_day" if hour < 18 else "greet_evening")
+    return render_template("dashboard.html", counters=dashboard_counters(uid), recent=recent,
+                           to_approve=to_approve, to_rework=to_rework, greeting=greeting,
+                           today=date.today().isoformat(),
+                           soon=(date.today() + timedelta(days=current_app.config["DUE_SOON_DAYS"])).isoformat())

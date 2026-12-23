@@ -1,0 +1,10 @@
+{# Шаги мастера создания документа. Нужна переменная wstep: 1, 2 или 3 #}
+<div class="wizard">
+  {% for n, key in [(1, 'wiz_choose'), (2, 'wiz_fill'), (3, 'wiz_send')] %}
+    {% if n > 1 %}<span class="w-line {{ 'done' if wstep >= n }}"></span>{% endif %}
+    <span class="w-step {{ 'done' if wstep > n else ('current' if wstep == n) }}">
+      <span class="w-num">{% if wstep > n %}{{ icon('check', 15) }}{% else %}{{ n }}{% endif %}</span>
+      <span class="w-label">{{ t(key) }}</span>
+    </span>
+  {% endfor %}
+</div>

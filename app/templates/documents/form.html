@@ -7,86 +7,103 @@
 
 {% block title %}{{ t('edit_document') if doc else t('menu_new_doc') }}{% endblock %}
 {% block content %}
+{% if not doc %}{% set wstep = 2 %}{% include 'documents/_wizard.html' %}{% endif %}
+
+<a class="back-link" href="{{ url_for('documents.view', doc_id=doc.id) if doc else url_for('documents.new_choose') }}">
+  {{ icon('arrow-left', 16) }} {{ t('back_to_doc') if doc else t('back_to_templates') }}</a>
 <div class="page-head">
   <div>
-    <h1>{{ t('edit_document') if doc else t('menu_new_doc') }}</h1>
-    <p class="muted">
-      {% if tpl %}{{ tpl.doc_type | type_name }} · {{ loc(tpl) }}{% else %}{{ t('free_document') }}{% endif %}
-      {% if doc and doc.reg_number %} · № {{ doc.reg_number }}{% endif %}
-    </p>
+    <div class="eyebrow">
+      {% if tpl %}<span class="tpl-type type-{{ tpl.doc_type }}">{{ tpl.doc_type | type_name }}</span> {{ loc(tpl) }}
+      {% else %}<span class="tpl-type">{{ t('free_document') }}</span>{% endif %}
+      {% if doc and doc.reg_number %}· № {{ doc.reg_number }}{% endif %}
+    </div>
+    <h1>{{ t('edit_document') if doc else t('fill_doc_title') }}</h1>
+    <p class="sub">{{ t('form_hint') }}</p>
   </div>
-  <a class="btn btn-outline" href="{{ url_for('documents.view', doc_id=doc.id) if doc else url_for('documents.new_choose') }}">← {{ t('back') }}</a>
 </div>
 
 <div class="form-layout">
 <form method="post" class="card">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="card-body">
+    <div class="form-section">{{ t('main_info') }}</div>
+    <div class="grid-2">
+      <label class="span-2">{{ t('doc_title') }} <span class="req">*</span>
+        <input name="title" required maxlength="200" value="{{ val('title') }}" placeholder="{{ t('doc_title_ph') }}">
+      </label>
 
-  <div class="grid-2">
-    <label class="span-2">{{ t('doc_title') }} *
-      <input name="title" required maxlength="200" value="{{ val('title') }}">
-    </label>
+      {% if not tpl and not doc %}
+      <label>{{ t('doc_type') }} <span class="req">*</span>
+        <select name="doc_type" required>
+          <option value="">{{ t('select_placeholder') }}</option>
+          {% for code in doc_types %}
+            <option value="{{ code }}" {{ 'selected' if val('doc_type') == code }}>{{ code | type_name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      {% endif %}
 
-    {% if not tpl and not doc %}
-    <label>{{ t('doc_type') }} *
-      <select name="doc_type" required>
-        <option value="">{{ t('select_placeholder') }}</option>
-        {% for code in doc_types %}
-          <option value="{{ code }}" {{ 'selected' if val('doc_type') == code }}>{{ code | type_name }}</option>
-        {% endfor %}
-      </select>
-    </label>
+      <label>{{ t('due_date') }}
+        <input type="date" name="due_date" min="{{ today }}" value="{{ val('due_date') }}">
+        <span class="hint">{{ t('due_date_hint') }}</span>
+      </label>
+      <label>{{ t('doc_language') }}
+        {% set cur = val('doc_lang', get_lang()) %}
+        <select name="doc_lang">
+          <option value="kk" {{ 'selected' if cur == 'kk' }}>Қазақ тілі</option>
+          <option value="ru" {{ 'selected' if cur == 'ru' }}>Русский язык</option>
+        </select>
+      </label>
+    </div>
+
+    {% if tpl %}
+      <div class="form-section">{{ t('template_fields') }}</div>
+      <div class="grid-2">
+      {% for f in fields %}
+        {% set label = f['label_' ~ get_lang()] or f.label_ru %}
+        {% set name = 'f_' ~ f.name %}
+        {% set v = request.form[name] if request.method == 'POST' and name in request.form else (values.get(f.name) or '') %}
+        <label class="{{ 'span-2' if f.type == 'textarea' }}">{{ label }}{% if f.required %} <span class="req">*</span>{% endif %}
+          {% if f.type == 'textarea' %}
+            <textarea name="{{ name }}" {{ 'required' if f.required }}>{{ v }}</textarea>
+          {% elif f.type == 'date' %}
+            <input type="date" name="{{ name }}" value="{{ v }}" {{ 'required' if f.required }}>
+          {% elif f.type == 'number' %}
+            <input type="number" min="0" name="{{ name }}" value="{{ v }}" {{ 'required' if f.required }}>
+          {% else %}
+            <input name="{{ name }}" value="{{ v }}" {{ 'required' if f.required }}>
+          {% endif %}
+        </label>
+      {% endfor %}
+      </div>
+    {% else %}
+      <div class="form-section">{{ t('doc_text') }}</div>
+      <label>{{ t('doc_text') }} <span class="req">*</span>
+        <textarea name="content" rows="14" required>{{ val('content') }}</textarea>
+      </label>
     {% endif %}
-
-    <label>{{ t('due_date') }}
-      <input type="date" name="due_date" min="{{ today }}" value="{{ val('due_date') }}">
-    </label>
-    <label>{{ t('doc_language') }}
-      {% set cur = val('doc_lang', get_lang()) %}
-      <select name="doc_lang">
-        <option value="kk" {{ 'selected' if cur == 'kk' }}>Қазақ тілі</option>
-        <option value="ru" {{ 'selected' if cur == 'ru' }}>Русский язык</option>
-      </select>
-    </label>
   </div>
 
-  {% if tpl %}
-    <h3 class="section-title">{{ t('template_fields') }}</h3>
-    <div class="grid-2">
-    {% for f in fields %}
-      {% set label = f['label_' ~ get_lang()] or f.label_ru %}
-      {% set name = 'f_' ~ f.name %}
-      {% set v = request.form[name] if request.method == 'POST' and name in request.form else (values.get(f.name) or '') %}
-      <label class="{{ 'span-2' if f.type == 'textarea' }}">{{ label }}{{ ' *' if f.required }}
-        {% if f.type == 'textarea' %}
-          <textarea name="{{ name }}" {{ 'required' if f.required }}>{{ v }}</textarea>
-        {% elif f.type == 'date' %}
-          <input type="date" name="{{ name }}" value="{{ v }}" {{ 'required' if f.required }}>
-        {% elif f.type == 'number' %}
-          <input type="number" min="0" name="{{ name }}" value="{{ v }}" {{ 'required' if f.required }}>
-        {% else %}
-          <input name="{{ name }}" value="{{ v }}" {{ 'required' if f.required }}>
-        {% endif %}
-      </label>
-    {% endfor %}
+  <div class="form-foot">
+    <span class="hint" style="margin:0"><span class="req">*</span> — {{ t('required_mark') }}</span>
+    <div class="form-actions">
+      <button class="btn btn-outline" name="action" value="preview" type="submit">{{ icon('eye', 18) }} {{ t('preview') }}</button>
+      <button class="btn btn-primary" name="action" value="save" type="submit">{{ icon('save', 18) }} {{ t('save_draft') }}</button>
     </div>
-  {% else %}
-    <label>{{ t('doc_text') }} *
-      <textarea name="content" rows="14" required>{{ val('content') }}</textarea>
-    </label>
-  {% endif %}
-
-  <div class="form-actions">
-    <button class="btn btn-outline" name="action" value="preview" type="submit">👁 {{ t('preview') }}</button>
-    <button class="btn btn-primary" name="action" value="save" type="submit">💾 {{ t('save_draft') }}</button>
   </div>
 </form>
 
-{% if preview %}
-<aside class="card preview">
-  <h3>{{ t('preview') }}</h3>
-  <div class="doc-paper">{{ preview }}</div>
+<aside class="card preview-pane preview">
+  <div class="card-head"><h2>{{ icon('eye', 20) }} {{ t('preview') }}</h2></div>
+  {% if preview %}
+    <div class="paper-wrap"><div class="doc-paper">{{ preview }}</div></div>
+  {% else %}
+    <div class="preview-empty">
+      <div class="empty-ico" style="margin:0 auto 12px;width:56px;height:56px;border-radius:16px;display:grid;place-items:center">{{ icon('file', 26) }}</div>
+      <p>{{ t('preview_empty') }}</p>
+    </div>
+  {% endif %}
 </aside>
-{% endif %}
 </div>
 {% endblock %}

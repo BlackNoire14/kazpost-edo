@@ -1,0 +1,43 @@
+{# Общие элементы интерфейса #}
+{% macro lang_switch() -%}
+  <nav class="lang-switch" aria-label="{{ t('language') }}">
+    {% for code, label in [('kk', 'ҚАЗ'), ('ru', 'РУС')] %}
+      <a href="{{ url_for('main.set_lang', code=code, next=request.full_path) }}"
+         class="{{ 'active' if get_lang() == code }}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+{%- endmacro %}
+
+{% macro flashes() -%}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flashes">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}" role="status">
+            {{ icon({'success': 'check-circle', 'error': 'alert', 'warning': 'alert'}.get(category, 'info'), 20) }}
+            <span>{{ message }}</span>
+            <button type="button" class="flash-close" onclick="this.parentNode.remove()" aria-label="×">{{ icon('x', 16) }}</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+{%- endmacro %}
+
+{% macro empty(ico, title, text='', success=False) -%}
+  <div class="empty {{ 'success' if success }}">
+    <div class="empty-ico">{{ icon(ico, 26) }}</div>
+    <strong>{{ title }}</strong>
+    {% if text %}<p>{{ text }}</p>{% endif %}
+    {{ caller() if caller }}
+  </div>
+{%- endmacro %}
+
+{% macro doc_cell(d, show_author=True) -%}
+  {% set type_icons = {'statement': 'user', 'memo': 'message', 'order': 'file', 'letter': 'mail', 'report': 'audit'} %}
+  <div class="doc-cell">
+    <span class="doc-ico ico-{{ d.doc_type }}">{{ icon(type_icons.get(d.doc_type, 'file'), 18) }}</span>
+    <div><a href="{{ url_for('documents.view', doc_id=d.id) }}">{{ d.title }}</a>
+      <div class="meta">{{ d.doc_type | type_name }} · {{ d.reg_number or t('no_number') }}{% if show_author and d.author_name %} · {{ d.author_name }}{% endif %}</div></div>
+  </div>
+{%- endmacro %}

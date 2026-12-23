@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import lang_switch, flashes with context %}
+{# Общий каркас страниц входа и регистрации: слева — о системе, справа — форма #}
+{% block body %}
+<div class="auth">
+  <section class="auth-brand">
+    <a class="brand" href="{{ url_for('main.index') }}">
+      <span class="brand-mark">{{ icon('mail', 22) }}</span>
+      <span class="brand-text"><strong>{{ t('app_brand') }}</strong><small>{{ t('company') }}</small></span>
+    </a>
+    <div class="pitch">
+      <h2>{{ t('login_pitch_t') }}</h2>
+      <p>{{ t('login_pitch') }}</p>
+      <ul class="features">
+        <li><span class="f-ico">{{ icon('template', 19) }}</span>{{ t('login_feat_1') }}</li>
+        <li><span class="f-ico">{{ icon('route', 19) }}</span>{{ t('login_feat_2') }}</li>
+        <li><span class="f-ico">{{ icon('bell', 19) }}</span>{{ t('login_feat_3') }}</li>
+        <li><span class="f-ico">{{ icon('download', 19) }}</span>{{ t('login_feat_4') }}</li>
+      </ul>
+    </div>
+    <div class="foot">{{ t('demo_note') }}</div>
+  </section>
+
+  <section class="auth-form">
+    <div class="top">{{ lang_switch() }}</div>
+    <div class="box {% block box_class %}{% endblock %}">
+      {{ flashes() }}
+      {% block content %}{% endblock %}
+    </div>
+  </section>
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+{% endblock %}
